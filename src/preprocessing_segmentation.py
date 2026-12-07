@@ -96,6 +96,7 @@ def segment_series(
 
     grid = tuple(product(config.CLAHE_KERNEL_SIZES, config.CELLPOSE_DIAMETERS))
     settings = hashlib.sha256(repr((
+        "border-filtered-scoring",
         grid, config.CLAHE_CLIP_LIMIT, config.CELLPROB_THRESHOLD, config.FLOW_THRESHOLD,
         config.MIN_AREA_PX, config.MAX_AREA_PX, config.EXCLUDE_BORDER_CELLS,
         config.CELLPOSE_MIN_SIZE, config.CELLPOSE_ITERATIONS, config.NORMALIZATION_PERCENTILES,
@@ -133,8 +134,8 @@ def segment_series(
                 niter=config.CELLPOSE_ITERATIONS,
                 normalize={"percentile": config.NORMALIZATION_PERCENTILES, "normalize": True},
             )
-            # The source scores candidates by the number of area-valid labels.
-            # Border removal is applied to the winning mask before measurement.
+            if config.EXCLUDE_BORDER_CELLS:
+                masks = clear_border(masks)
             count = len(valid_labels(masks))
             if count > best_count:
                 best_count, best_masks, best_image = count, masks.copy(), processed
@@ -147,10 +148,8 @@ def segment_series(
                 }
         cache[frame] = best_params
         write_json(cache_path, cache)
-        LOGGER.info("%s winner: kernel %s, diameter %s, %d area-valid masks",
+        LOGGER.info("%s winner: kernel %s, diameter %s, %d valid masks",
                     frame, best_params["kernel_size"], best_params["diameter"], best_count)
-        if config.EXCLUDE_BORDER_CELLS:
-            best_masks = clear_border(best_masks)
         kept = np.isin(best_masks, valid_labels(best_masks)) * best_masks
         labels = measure.label(kept).astype(np.int32)
         # Relabeling can split a valid original mask into undersized fragments.
