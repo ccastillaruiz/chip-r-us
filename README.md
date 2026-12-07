@@ -12,7 +12,7 @@ The 4-hour brightfield frame is shown alongside the Cellpose-SAM segmentation. E
 
 | Brightfield input | Segmentation colored by cell area |
 | :---: | :---: |
-| <img src="data/sample_growth/4_h.jpg" alt="Bundled brightfield image at 4 hours" width="360"> | <img src="docs/images/4h-segmentation-area.jpg" alt="Cellpose-SAM segmentation at 4 hours, with cell contours and colors indicating projected cell area" width="400"> |
+| <img src="data/sample_growth/4_h.jpg" alt="Bundled brightfield image at 4 hours" width="360"> | <img src="docs/images/4h-segmentation-area.jpg" alt="Cellpose-SAM segmentation at 4 hours, with cell contours and colors indicating projected cell area" width="439"> |
 
 The temporal plot shows mean projected cell area in µm² across the six growth frames. Points are frame means and the line is smoothed.
 
