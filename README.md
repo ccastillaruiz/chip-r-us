@@ -27,6 +27,7 @@ You need Git and either [Micromamba](https://mamba.readthedocs.io/en/stable/inst
 ```bash
 git clone https://github.com/ccastillaruiz/chip-r-us.git
 cd chip-r-us
+git switch refactor/github-release
 micromamba create -y -n cellpose-sam -c conda-forge python=3.10 pip
 ```
 
@@ -71,7 +72,9 @@ The verified `cpsam` checkpoint has SHA-256 `e1440429eb384f95afe32bcba6510f90d51
 
 Look for `results/demo/segmentation_stats/sample_growth.json`, the overlays in `results/demo/segmentation_overlay/`, and five temporal plots plus one polar plot in `results/demo/plots/`. The demo uses literal timepoints of 0, 4, 24, 48, 72, and 96 hours. It skips pairwise tests and Excel export because the sample contains one condition. Figures are saved with Matplotlib's non-interactive Agg backend.
 
-Rerunning the demo reuses the winning parameters when the image and search settings match. Add `--force_grid_search` to repeat the search. To regenerate only the plots from the saved JSON, run:
+On reruns, each frame with a matching image and search settings runs one inference with the cached winning parameters. The updated scoring rule invalidates caches created before border exclusion was applied during candidate scoring. Add `--force_grid_search` to repeat the full search for every frame.
+
+To regenerate the demo plots, first run the demo to produce its statistics JSON, then run the analysis stage.
 
 ```bash
 micromamba run -n cellpose-sam python run_pipeline.py --demo --stage analyze
@@ -79,22 +82,22 @@ micromamba run -n cellpose-sam python run_pipeline.py --demo --stage analyze
 
 ## Custom datasets
 
-Provide either a flat folder of JPEGs or a dataset root with `CRU*/<series>/*.jpg`. In regular time-lapse series, filenames start with an integer timestamp in milliseconds, for example `1748427553858_frame.jpg`. The time axis uses the inferred interval for regularly sampled series, with the original five-minute default and the `EVERY<n>min` naming override. The `timepoints` and `sample_growth` series use literal hour prefixes such as `24_h.jpg`.
+Provide either a flat folder of `.jpg` files or a dataset root with `CRU*/<series>/*.jpg`. For regularly sampled time-lapse series, start each filename with an integer timestamp in milliseconds, for example `1748427553858_frame.jpg`. Plots start at zero and use the inferred interval rounded to whole minutes. Analysis defaults to five minutes when the stored interval is missing or is one minute or less. Include `EVERY<n>min` in the series name to set the interval explicitly. When the statistics filename contains `timepoints` or `sample_growth`, or the analysis label contains `96h`, the plot reads the filename prefix as elapsed hours, as in `24_h.jpg`.
 
 ```bash
 micromamba run -n cellpose-sam python run_pipeline.py --input_dir /path/to/data --output_dir results/study
 micromamba run -n cellpose-sam python run_pipeline.py --stage analyze --output_dir results/study
 ```
 
-Use `--stage segment` to write segmentation artifacts only, `--stage analyze` to reuse existing JSONs, or `--stage all` for both. The default `--pixel_size 0.70` reports plot areas in µm². Segmentation thresholds and JSON areas use pixels. `--stats_dir` defaults to `segmentation_stats/` under the selected output directory.
+Use `--stage segment` to write segmentation artifacts only, `--stage analyze` to reuse existing JSONs, or `--stage all` for both. The default `--pixel_size 0.70` converts area values for plots using 0.70 µm/px. Segmentation area thresholds and JSON area values use px². `--stats_dir` sets the directory used to write and read statistics and defaults to `segmentation_stats/` under the selected output directory.
 
 Nested series use a flattened JSON name. For example, `CRU002/CRU002 - CH1 - 0/` becomes `CRU002_CRU002 - CH1 - 0.json`. These legacy names activate the available v1 manuscript comparisons and replicate labels. Missing conditions are logged and skipped. Other series receive individual plots.
 
 ## Methods
 
 1. Convert each JPEG to grayscale, apply contrast-limited adaptive histogram equalization (CLAHE), and use Cellpose-SAM's 1st–99th percentile intensity normalization. The per-frame search evaluates six square CLAHE kernels (8, 16, 32, 64, 128, and 256 px per side) with a 0.05 clip limit and four Cellpose-SAM diameters (60, 70, 80, and 90 px at 0.70 µm/px). The cell probability threshold is −10⁶ and the flow error threshold is 0.99.
-2. Select the candidate with the most area-valid masks, keeping the first candidate in grid order on ties. Remove border-touching masks from the winning mask and retain projected cell areas of 100–3000 px², approximately 49–1470 µm². Measure area, solidity, eccentricity, axial orientation modulo 180°, and the fraction of eight-neighbor perimeter pixels that contact another cell.
-3. For junction overlays, mark 100 × 100 px windows whose mean junction fraction is below half the frame-wide cell mean. The largest rectangle shared by valid windows across frames is used for additional ROI overlay crops. Frame summary statistics use all retained cells.
+2. Remove border-touching masks from each candidate, then count masks with projected areas of 100–3000 px² inclusive (49–1470 µm² at 0.70 µm/px). Choose the candidate with the highest count, keeping the first candidate in grid order on ties. Relabel connected components in the winning mask and reapply the area cutoff before measuring area, solidity, eccentricity, axial orientation modulo 180°, and the fraction of eight-neighbor perimeter pixels that contact another cell. Frames without retained cells are skipped.
+3. For junction overlays, mark 100 × 100 px windows whose mean junction fraction is below half the frame-wide cell mean. For series with matching frame dimensions, crop the overlays to the largest rectangle in the intersection of valid windows across frames with retained cells, when such a rectangle exists. The crop follows the same field of view in the contour and color overlays. Frame summary statistics use all retained cells.
 4. Calculate temporal curves from per-frame means. The v1 EDTA and After presets use the first five frames for percent normalization, and Trigger uses the first frame. The After temporal comparison applies a 450 px² upper area cutoff. Temporal comparisons use two-sided Mann–Whitney U with the absolute magnitude of Cliff's delta. Polar plots show symmetric axial orientation histograms, and Kuiper comparisons use the circular mean orientation of each frame in the manuscript presets.
 
 ## Repository layout
