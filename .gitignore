@@ -1,0 +1,12 @@
+/CRU*/
+/raw_data/
+/data/*
+!/data/sample_growth/
+!/data/sample_growth/**
+results/
+segmentation_stats/
+segmentation_overlay/
+plots/
+*.xlsx
+__pycache__/
+.ipynb_checkpoints/
