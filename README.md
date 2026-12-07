@@ -135,4 +135,4 @@ chip-r-us/
 
 ## Citation
 
-When using chip-r-us, cite the accompanying manuscript and identify the repository revision used in your analysis. Manuscript bibliographic details and DOI can be added here when available.
+When using chip-r-us, cite the accompanying manuscript and identify the repository revision used in your analysis.
