@@ -8,15 +8,15 @@ Cellpose 4.2 and later offer additional models and the updated `cpsam_v2` checkp
 
 ## Example results
 
-The 24-hour frame from the bundled growth series is shown with its automated cell contours and junction-fraction overlay.
+The 24-hour brightfield frame is shown alongside the Cellpose-SAM segmentation. Each outlined cell is colored by its projected area in pixels squared.
 
-| Brightfield input | Cellpose-SAM contours | Junction fraction |
-| :---: | :---: | :---: |
-| <img src="data/sample_growth/24_h.jpg" alt="Bundled brightfield image at 24 hours" width="260"> | <img src="docs/images/24h-segmentation.jpg" alt="Black cell contours over the CLAHE-processed 24-hour frame" width="260"> | <img src="docs/images/24h-junction-fraction.jpg" alt="Per-cell junction fraction on the 24-hour frame, with color scale" width="260"> |
+| Brightfield input | Segmentation colored by cell area |
+| :---: | :---: |
+| <img src="data/sample_growth/24_h.jpg" alt="Bundled brightfield image at 24 hours" width="360"> | <img src="docs/images/24h-segmentation-area.jpg" alt="Cellpose-SAM segmentation at 24 hours, with cell contours and colors indicating projected cell area" width="400"> |
 
-The temporal plot shows mean junction fraction across all six frames. Points are frame means and the line is smoothed.
+The temporal plot shows mean projected cell area in µm² across the six growth frames. Points are frame means and the line is smoothed.
 
-<img src="docs/images/growth-junction-fraction.jpg" alt="Mean junction fraction from 0 to 96 hours, with points at the six sampled timepoints" width="580">
+<img src="docs/images/growth-cell-area.jpg" alt="Mean projected cell area in square micrometers from 0 to 96 hours" width="580">
 
 ## Install and run the demo
 
