@@ -64,14 +64,14 @@ def discover_series(root: Path) -> list[tuple[Path, str]]:
 
 def write_json(path: Path, payload: dict) -> None:
     """Replace a JSON artifact only after serialization succeeds."""
-    with NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as stream:
-        temp = Path(stream.name)
-        try:
+    stream = NamedTemporaryFile(mode="w", dir=path.parent, delete=False)
+    temp = Path(stream.name)
+    try:
+        with stream:
             json.dump(payload, stream, indent=2, allow_nan=False)
-            stream.flush()
-            temp.replace(path)
-        finally:
-            temp.unlink(missing_ok=True)
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
 
 
 def valid_labels(mask: NDArray) -> NDArray:
@@ -104,6 +104,7 @@ def segment_series(
     timepoints = {}
     global_valid = None
     roi_shape_matches = True
+    metric_fields: dict[Path, tuple[float, float, float, float]] = {}
     for index, frame in enumerate(frames, start=1):
         path = folder / frame
         image_hash = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -171,8 +172,9 @@ def segment_series(
 
         save_segmentation_overlay(best_image, labels, overlay_dir / frame)
         for metric, prefix, vmin, vmax, cmap in METRIC_OVERLAYS:
-            save_metric_colormap_overlay(
-                best_image, labels, cells, metric, colormaps / f"{prefix}_{frame}",
+            metric_path = colormaps / f"{prefix}_{frame}"
+            metric_fields[metric_path] = save_metric_colormap_overlay(
+                best_image, labels, cells, metric, metric_path,
                 vmin=vmin, vmax=vmax, cmap_name=cmap,
                 filter_mask=window_valid if metric == "junction_fraction" else None,
             )
@@ -188,14 +190,26 @@ def segment_series(
         x, y, width, height = maximal_rectangle(global_valid)
         if width and height:
             roi_dir = overlays_dir / f"{series_id}_roi"
+            source_h, source_w = global_valid.shape
             for frame in timepoints:
                 paths = [overlay_dir / frame]
                 paths.extend(colormaps / f"{prefix}_{frame}" for _, prefix, *_ in METRIC_OVERLAYS)
                 for path in paths:
                     target = roi_dir / path.relative_to(overlay_dir)
                     target.parent.mkdir(parents=True, exist_ok=True)
+                    bounds = (x, y, x + width, y + height)
+                    if path in metric_fields:
+                        left, top, right, bottom = metric_fields[path]
+                        scale_x = (right - left) / source_w
+                        scale_y = (bottom - top) / source_h
+                        bounds = (
+                            round(left + x * scale_x),
+                            round(top + y * scale_y),
+                            round(left + (x + width) * scale_x),
+                            round(top + (y + height) * scale_y),
+                        )
                     with Image.open(path) as image:
-                        image.crop((x, y, x + width, y + height)).save(target)
+                        image.crop(bounds).save(target)
 
     if not timepoints:
         LOGGER.warning("No valid timepoints in %s", folder)

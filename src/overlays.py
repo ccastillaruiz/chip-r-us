@@ -36,13 +36,14 @@ def save_segmentation_overlay(img_gray: NDArray, mask: NDArray, save_path: str |
         cv2.drawContours(img_rgb, [contour], -1, (0, 0, 0), thickness)
     Image.fromarray(img_rgb).save(save_path)
 
+
 def save_metric_colormap_overlay(
     img_gray: NDArray, label_mask: NDArray, stats: list[CellStats],
     metric_name: str, save_path: str | Path,
     vmin: float | None = None, vmax: float | None = None,
     cmap_name: str = "viridis", alpha: float = 0.7, filter_mask: NDArray | None = None,
-) -> None:
-    """Save a per-cell metric overlay with a color scale."""
+) -> tuple[float, float, float, float]:
+    """Save a metric overlay and return the field bounds in JPEG pixels."""
     fig, ax = plt.subplots(figsize=(10, 10), dpi=200)
     ax.imshow(img_gray, cmap='gray')
     max_label = np.max(label_mask)
@@ -78,5 +79,14 @@ def save_metric_colormap_overlay(
     cbar.set_label(metric_name.replace("_", " ").title(), fontsize=14, fontweight='bold')
     cbar.ax.tick_params(labelsize=10)
     ax.axis('off')
-    plt.savefig(save_path, bbox_inches='tight', pad_inches=0.1, facecolor='white')
+    pad_inches = 0.1
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    field = ax.get_window_extent(renderer)
+    figure_bounds = fig.get_tightbbox(renderer).padded(pad_inches)
+    origin_x = figure_bounds.x0 * fig.dpi
+    origin_y = figure_bounds.y1 * fig.dpi
+    fig.savefig(save_path, bbox_inches="tight", pad_inches=pad_inches, facecolor="white")
     plt.close(fig)
+    return (field.x0 - origin_x, origin_y - field.y1,
+            field.x1 - origin_x, origin_y - field.y0)
