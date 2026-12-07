@@ -690,8 +690,7 @@ def run_analysis(
         for filename in (SAMPLE_STATS, GROWTH_96H):
             if run_set({filename: "Growth (96h)"}, "sample_growth"):
                 return
-        LOGGER.info("No sample timepoint JSON available in %s", stats_dir)
-        return
+        raise FileNotFoundError(f"No demo timepoint statistics in {stats_dir}. Run --demo first.")
 
     run_set({EDTA_GROWTH: "Growth"}, "edta", "edta_growth", temporal_filters=True, polar_filters=True)
     run_set(EDTA_CONDITIONS, "edta_vs_growth", "edta", baseline_frames=BASELINE_FRAMES, polar_filters=True)
