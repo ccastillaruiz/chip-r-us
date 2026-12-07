@@ -6,6 +6,18 @@ chip-r-us segments cells in time-lapse brightfield microscopy of cellular barrie
 
 Cellpose 4.2 and later offer additional models and the updated `cpsam_v2` checkpoint. The Cellpose authors report fewer spurious masks in low-contrast regions with this updated checkpoint. [Upstream Cellpose 4.2 update](https://github.com/MouseLand/cellpose/blob/v4.2.1.1/README.md)
 
+## Example results
+
+The 24-hour frame from the bundled growth series is shown with its automated cell contours and junction-fraction overlay.
+
+| Brightfield input | Cellpose-SAM contours | Junction fraction |
+| :---: | :---: | :---: |
+| <img src="data/sample_growth/24_h.jpg" alt="Bundled brightfield image at 24 hours" width="260"> | <img src="docs/images/24h-segmentation.jpg" alt="Black cell contours over the CLAHE-processed 24-hour frame" width="260"> | <img src="docs/images/24h-junction-fraction.jpg" alt="Per-cell junction fraction on the 24-hour frame, with color scale" width="260"> |
+
+The temporal plot shows mean junction fraction across all six frames. Points are frame means and the line is smoothed.
+
+<img src="docs/images/growth-junction-fraction.jpg" alt="Mean junction fraction from 0 to 96 hours, with points at the six sampled timepoints" width="580">
+
 ## Install and run the demo
 
 You need Git and either [Micromamba](https://mamba.readthedocs.io/en/stable/installation/micromamba-installation.html) or Conda. The demo was verified on Linux with Python 3.10, Cellpose 4.1.1, and PyTorch 2.9.0 with CUDA 12.8. An NVIDIA GPU is recommended for the 144 inference evaluations on the first run. The CUDA PyTorch installation needs several gigabytes of free disk space, and the Cellpose-SAM checkpoint is about 1.2 GB.
@@ -104,6 +116,8 @@ chip-r-us/
 │       ├── 48_h.jpg
 │       ├── 72_h.jpg
 │       └── 96_h.jpg
+├── docs/
+│   └── images/                # Selected demo outputs shown above
 ├── requirements.txt
 └── README.md
 ```
